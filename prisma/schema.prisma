@@ -1,0 +1,96 @@
+// This is your Prisma schema file
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String   @id @default(auto()) @map("_id") @db.ObjectId
+  email         String?  @unique
+  phone         String?  @unique
+  campusId      String?  @unique
+  password      String?
+  name          String
+  role          Role
+  greenScore    Int      @default(0)
+  level         String   @default("Eco Newbie")
+  streak        Int      @default(0)
+  lastActive    DateTime @default(now())
+  wasteType     String?  // Primary waste type from AI question
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  
+  // Relations
+  sessions      Session[]
+  wasteBehavior WasteBehavior[]
+  badges        Badge[]
+  credits       RecyclingCredit[]
+  
+  @@map("users")
+}
+
+model Session {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId    String   @db.ObjectId
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@map("sessions")
+}
+
+model WasteBehavior {
+  id              String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId          String   @db.ObjectId
+  wasteType       String
+  weight          Float    // in kg
+  recyclable      Boolean
+  diverted        Boolean  // diverted from landfill
+  points          Int
+  timestamp       DateTime @default(now())
+  
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@map("waste_behaviors")
+}
+
+model Badge {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId      String   @db.ObjectId
+  name        String
+  description String
+  icon        String
+  earnedAt    DateTime @default(now())
+  
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@map("badges")
+}
+
+model RecyclingCredit {
+  id              String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId          String   @db.ObjectId
+  amount          Float
+  wasteWeight     Float
+  transactionHash String?  // For blockchain integration
+  verified        Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@map("recycling_credits")
+}
+
+enum Role {
+  CITIZEN
+  CAMPUS
+  RECYCLER
+  MUNICIPALITY
+}
